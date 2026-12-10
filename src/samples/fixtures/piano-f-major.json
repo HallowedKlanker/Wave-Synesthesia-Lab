@@ -1,0 +1,88 @@
+{
+  "title": "Piano in F",
+  "fifths": -1,
+  "beats": 4,
+  "beatType": 4,
+  "staves": 2,
+  "notes": [
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 72,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 76,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 79,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 81,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 82,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 81,
+      "beats": 1
+    },
+    {
+      "staff": 1,
+      "measure": 1,
+      "midi": 53,
+      "beats": 2
+    },
+    {
+      "staff": 1,
+      "measure": 1,
+      "midi": 48,
+      "beats": 2
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 72,
+      "beats": 2
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 74,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 72,
+      "beats": 1
+    },
+    {
+      "staff": 1,
+      "measure": 2,
+      "midi": 45,
+      "beats": 2
+    },
+    {
+      "staff": 1,
+      "measure": 2,
+      "midi": 53,
+      "beats": 2
+    }
+  ],
+  "rests": 0
+}

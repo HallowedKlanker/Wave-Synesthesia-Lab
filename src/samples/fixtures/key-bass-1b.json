@@ -1,0 +1,22 @@
+{
+  "title": "bass-1b",
+  "fifths": -1,
+  "beats": 4,
+  "beatType": 4,
+  "staves": 1,
+  "notes": [
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 60,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 60,
+      "beats": 1
+    }
+  ],
+  "rests": 0
+}

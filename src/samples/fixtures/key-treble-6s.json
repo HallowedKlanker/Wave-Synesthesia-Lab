@@ -1,0 +1,22 @@
+{
+  "title": "treble-6s",
+  "fifths": 6,
+  "beats": 4,
+  "beatType": 4,
+  "staves": 1,
+  "notes": [
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 60,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 60,
+      "beats": 1
+    }
+  ],
+  "rests": 0
+}

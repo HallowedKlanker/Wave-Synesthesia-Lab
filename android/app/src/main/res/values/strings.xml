@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wave Synesthesia Lab</string>
+    <string name="title_activity_main">Wave Synesthesia Lab</string>
+    <string name="package_name">com.wavesynesthesia.lab</string>
+    <string name="custom_url_scheme">com.wavesynesthesia.lab</string>
+</resources>

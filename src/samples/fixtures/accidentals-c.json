@@ -1,0 +1,82 @@
+{
+  "title": "Accidentals in C",
+  "fifths": 0,
+  "beats": 4,
+  "beatType": 4,
+  "staves": 1,
+  "notes": [
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 66,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 66,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 67,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 1,
+      "midi": 69,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 70,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 70,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 72,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 2,
+      "midi": 74,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 3,
+      "midi": 66,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 3,
+      "midi": 65,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 3,
+      "midi": 65,
+      "beats": 1
+    },
+    {
+      "staff": 0,
+      "measure": 3,
+      "midi": 67,
+      "beats": 1
+    }
+  ],
+  "rests": 0
+}

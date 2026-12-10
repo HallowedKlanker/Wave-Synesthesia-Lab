@@ -1,0 +1,8 @@
+{
+  "appId": "com.wavesynesthesia.lab",
+  "appName": "Wave Synesthesia Lab",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

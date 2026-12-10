@@ -1,0 +1,9 @@
+{
+  "name": "wave-synesthesia-omr-backend",
+  "private": true,
+  "type": "module",
+  "description": "Optional Audiveris proxy. The static site does not need it.",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
