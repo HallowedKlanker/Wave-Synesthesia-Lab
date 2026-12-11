@@ -27,7 +27,7 @@ export function Schumann() {
       setRows(schumannModel(Date.now() / 1000))
       setNow(new Date())
     }, 400)
-    fetch('./schumann/meta.json')
+    fetch('./schumann/meta.json', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: SchumannCache | null) => setCache(data))
       .catch(() => setCache(null))
@@ -44,7 +44,10 @@ export function Schumann() {
         </p>
       </header>
       <figure className="schumann-live" data-testid="schumann-live">
-        <img src="./schumann/shm.jpg" alt="Tomsk ELF noise sonogram, three days, frequency downward in hertz" />
+        <img
+          src={cache?.fetchedAt ? `./schumann/shm.jpg?v=${encodeURIComponent(cache.fetchedAt)}` : './schumann/shm.jpg'}
+          alt="Tomsk ELF noise sonogram, three days, frequency downward in hertz"
+        />
         <figcaption>
           <strong>Cached observatory image, not a live socket.</strong> Source: SOS-70, Tomsk (
           <a href="http://sos70.ru/?page_id=1331">sonogram page</a>
