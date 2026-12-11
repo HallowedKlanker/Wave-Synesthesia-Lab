@@ -29,7 +29,7 @@ const VIEWS = [
   { id: 'fractal', index: '06', label: 'Living fractal', hint: 'Moves with the notes' },
   { id: 'patterns', index: '07', label: 'Spirals', hint: 'Ulam, Sacks, Fibonacci' },
   { id: 'fifths', index: '08', label: 'Circle of fifths', hint: 'Keys and chaos game' },
-  { id: 'schumann', index: '09', label: 'Schumann', hint: 'A model, not a feed' },
+  { id: 'schumann', index: '09', label: 'Schumann', hint: 'Sonogram and moon' },
   { id: 'spectrum', index: '10', label: 'Any wave', hint: 'ELF to gamma' },
   { id: 'resonance', index: '11', label: 'Resonance', hint: 'Chords and beats' },
   { id: 'equation', index: '12', label: 'Equations', hint: 'Plot and sonify' },
@@ -98,6 +98,7 @@ export function Shell() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (typingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) return
+      if (!/^[0-9]$/.test(event.key)) return
       const index = Number(event.key) - 1
       if (index < 0 || index >= VIEWS.length) return
       event.preventDefault()

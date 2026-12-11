@@ -1,3 +1,6 @@
+import { spectralPeaks } from './fft'
+import { frequencyToNearestNote } from './notes'
+
 export type PitchOptions = {
   /** Lowest fundamental to consider. Defaults to 50 Hz. */
   minHz?: number
@@ -59,4 +62,29 @@ export function detectPitch(samples: Float32Array, sampleRate: number, options?:
   const refined = peak + delta
   if (!(refined > 0)) return null
   return sampleRate / refined
+}
+
+/**
+ * Fundamental plus other spectral peaks that are close to a note and not a low harmonic
+ * of that fundamental. A single sung vowel stays one pitch; a chord can return several.
+ */
+export function detectNotePitches(samples: Float32Array, sampleRate: number): number[] {
+  const fundamental = detectPitch(samples, sampleRate)
+  const peaks = spectralPeaks(samples, sampleRate, 6, 70, 1800)
+  const candidates = fundamental ? [fundamental, ...peaks.map((peak) => peak.hz)] : peaks.map((peak) => peak.hz)
+  const seen = new Set<number>()
+  const notes: number[] = []
+  for (const hz of candidates) {
+    const nearest = frequencyToNearestNote(hz)
+    if (Math.abs(nearest.cents) > 45) continue
+    if (fundamental && hz !== fundamental) {
+      const ratio = hz / fundamental
+      const harmonic = Math.round(ratio)
+      if (harmonic >= 2 && harmonic <= 8 && Math.abs(ratio - harmonic) < 0.035) continue
+    }
+    if (seen.has(nearest.midi)) continue
+    seen.add(nearest.midi)
+    notes.push(nearest.frequency)
+  }
+  return notes
 }

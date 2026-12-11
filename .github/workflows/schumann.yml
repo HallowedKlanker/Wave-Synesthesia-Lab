@@ -1,0 +1,41 @@
+name: Cache Tomsk ELF sonogram
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the SOS-70 ELF sonogram
+        run: |
+          mkdir -p public/schumann
+          curl -fsSL -o public/schumann/shm.jpg "http://sos70.ru/provider.php?file=shm.jpg"
+          python3 - << 'PY'
+          import datetime, json
+          json.dump({
+            "source": "http://sos70.ru/provider.php?file=shm.jpg",
+            "page": "http://sos70.ru/?page_id=1331",
+            "attribution": "Space Observing System 70, Tomsk (SOS-70). ELF noise sonogram.",
+            "fetchedAt": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "note": "Times on the chart are Tomsk local time, UTC+7. This is a cached copy, not a live socket."
+          }, open("public/schumann/meta.json", "w"), indent=2)
+          PY
+          file public/schumann/shm.jpg | grep -q JPEG
+      - name: Commit the cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/schumann/shm.jpg public/schumann/meta.json
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            git commit -m "Update the Tomsk ELF sonogram cache"
+            git push
+          fi

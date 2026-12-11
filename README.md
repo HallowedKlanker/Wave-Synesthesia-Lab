@@ -4,7 +4,7 @@ Wave Synesthesia Lab is a pitch-to-color and color-to-tone instrument. A musical
 
 ![A note painted as its octave-shifted color](docs/screenshots/01-sound-to-light.png)
 
-Built with Grok Bot.
+Built with Grok Bot. Version 4.2 adds a four-octave keyboard, a polyphonic wavetable synth, a live chord blend with an approximate Pantone match, a computed moon, and a cached Tomsk ELF sonogram beside the Schumann clock model.
 
 A browser instrument that ties musical pitch, visible color, wave interference, equations, and fractals together by octave equivalence.
 
@@ -32,7 +32,11 @@ Twinkle reports 0 sharps or flats on all three staves, on the PNG, on the 6° ro
 
 `omr-backend/` is an optional Node proxy for Audiveris. Leave the URL blank and the static site never calls it. If the URL is set and the server fails, the built-in reader is what you see. Audiveris itself was not executed here.
 
-The Schumann page uses the published mode frequencies and a clock-based amplitude model. It does not fetch magnetometer data and it does not present the bars as measurements.
+The Schumann bars are still a clock model of the textbook modes, labeled as a simulation. Above them, the page shows the ELF sonogram published by the Space Observing System in Tomsk (SOS-70), `http://sos70.ru/provider.php?file=shm.jpg`. A browser cannot fetch that image (no CORS), and the station does not publish a machine-readable frequency series. `.github/workflows/schumann.yml` downloads the JPEG hourly and commits it to `public/schumann/` with the UTC time of the fetch. The hours on the chart are Tomsk time, UTC+7. Color is amplitude, not a frequency reading, and the app does not invent mode numbers from the pixels.
+
+The moon panel uses Jean Meeus, Astronomical Algorithms, chapter 49, entirely in the browser. The synodic month, about 29.53 days, is one very low frequency. The same octave-doubling map that lifts a Schumann mode lifts that frequency into an audible tone and a visible wavelength.
+
+Held keys, sung pitches, and the synth voices share one linear-light blend (`blendLinear`). The nearest coated color is chosen with CIEDE2000 against an MIT-licensed sRGB approximation of Pantone Solid Coated colors from Radu Dragan’s [color_library](https://github.com/jonalange/color_library) (see `src/data/PANTONE_LICENSE.txt`). The label in the UI is “approximate, nearest Pantone match.” Pantone is a trademark of Pantone LLC. This is not an official or licensed match, and it is not a print specification. Saved colors stay in `localStorage` on this device.
 
 Browser target is ES2017, with CSS that avoids `color-mix`, `clamp` as the only font size, and `aspect-ratio`, so current Firefox and Brave can run it and legacy Edge on Windows 10 1803 can parse it. Flexbox `gap` is still used in places; legacy Edge ignores it, so some rows sit tighter there. The v4.1 score page was smoke-tested in Firefox. Ogg upload depends on the browser being able to decode it; EdgeHTML often cannot, while WAV and MP3 can.
 

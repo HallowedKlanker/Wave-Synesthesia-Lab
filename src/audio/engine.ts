@@ -28,6 +28,11 @@ export class AudioEngine {
     return this.ctx?.currentTime ?? 0
   }
 
+  async output(): Promise<GainNode> {
+    await this.resume()
+    return this.master!
+  }
+
   async resume(): Promise<AudioContext> {
     if (!this.ctx) {
       const ctx = new AudioContext()

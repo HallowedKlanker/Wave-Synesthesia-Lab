@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Piano } from '../components/Piano'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { SYNTH_PRESETS, Synth, type SynthSettings } from '../audio/synth'
+import { ChordColor, type ColorSource } from '../components/ChordColor'
+import { Piano, type KeyExpression } from '../components/Piano'
+import { SynthPanel } from '../components/SynthPanel'
 import { Panel, Stat } from '../components/ui'
 import { OctaveLadder, Orb, Spectrum, SpectrumBar, Waveform } from '../components/viz'
 import type { PianoKey } from '../lib/notes'
@@ -13,7 +16,7 @@ import {
 } from '../lib/notes'
 import { rgbToHex, spectralName, wavelengthToRgb } from '../lib/color'
 import { soundToLight } from '../lib/spectrum'
-import { detectPitch } from '../lib/pitch'
+import { detectNotePitches } from '../lib/pitch'
 import { useLab } from '../state/LabContext'
 
 const EXAMPLES = ['A4', 'C#4', 'F#5', 'C4', 'E5']
@@ -27,6 +30,11 @@ export function SoundToLight() {
   const [micAnalyser, setMicAnalyser] = useState<AnalyserNode | null>(null)
   const [micStatus, setMicStatus] = useState<string | null>(null)
   const [liveAnalyser, setLiveAnalyser] = useState<AnalyserNode | null>(null)
+  const [held, setHeld] = useState<{ midi: number; frequency: number; label: string }[]>([])
+  const [micNotes, setMicNotes] = useState<number[]>([])
+  const [synthSettings, setSynthSettings] = useState<SynthSettings>(SYNTH_PRESETS[0].settings)
+  const synth = useRef<Synth | null>(null)
+  if (!synth.current) synth.current = new Synth(engine)
 
   function apply(frequency: number, label?: string) {
     const nearest = frequencyToNearestNote(frequency)
@@ -41,6 +49,8 @@ export function SoundToLight() {
     setListening(false)
     setMicAnalyser(null)
     setMicStatus(null)
+    setMicNotes([])
+    synth.current?.stopAll()
   }, [stopToken])
 
   useEffect(() => {
@@ -60,7 +70,9 @@ export function SoundToLight() {
       if (now - last < 140) return
       last = now
       micAnalyser.getFloatTimeDomainData(buffer)
-      const hz = detectPitch(buffer, micAnalyser.context.sampleRate)
+      const notes = detectNotePitches(buffer, micAnalyser.context.sampleRate)
+      setMicNotes(notes)
+      const hz = notes[0]
       if (!hz) {
         setMicStatus('Listening… no stable pitch yet')
         return
@@ -68,7 +80,8 @@ export function SoundToLight() {
       if (Math.abs(hz - lastHz) < 0.4) return
       lastHz = hz
       const nearest = frequencyToNearestNote(hz)
-      setMicStatus(`${prettifyNote(nearest.label)} · ${describeCents(nearest.cents)}`)
+      const extra = notes.length > 1 ? ` · ${notes.length} pitches` : ''
+      setMicStatus(`${prettifyNote(nearest.label)} · ${describeCents(nearest.cents)}${extra}`)
       apply(hz, nearest.label)
     }
     frame = requestAnimationFrame(tick)
@@ -80,7 +93,16 @@ export function SoundToLight() {
   const light = soundToLight(primary.frequency)
   const rgb = wavelengthToRgb(light.wavelengthNm)
   const nearest = frequencyToNearestNote(primary.frequency)
-  const activeMidi = nearest.midi >= 48 && nearest.midi <= 72 ? [nearest.midi] : []
+  const heldMidis = held.map((note) => note.midi)
+  const micMidis = micNotes
+    .map((hz) => frequencyToNearestNote(hz).midi)
+    .filter((midi) => midi >= 36 && midi <= 84)
+  const activeMidi = [...new Set([...heldMidis, ...micMidis])]
+  const colorSources: ColorSource[] = useMemo(() => {
+    const fromKeys = held.map((note) => ({ frequency: note.frequency, label: note.label }))
+    const fromMic = micNotes.map((hz) => ({ frequency: hz, label: prettifyNote(frequencyToNearestNote(hz).label) }))
+    return [...fromKeys, ...fromMic]
+  }, [held, micNotes])
 
   async function toggleMic() {
     if (listening) {
@@ -88,6 +110,7 @@ export function SoundToLight() {
       setListening(false)
       setMicAnalyser(null)
       setMicStatus(null)
+      setMicNotes([])
       return
     }
     try {
@@ -234,14 +257,38 @@ export function SoundToLight() {
         </p>
       )}
 
+      <div data-testid="keyboard-stage">
+      <ChordColor sources={colorSources} />
+      <SynthPanel
+        settings={synthSettings}
+        onChange={(partial) => {
+          setSynthSettings((current) => {
+            const next = { ...current, ...partial }
+            synth.current?.set(next)
+            return next
+          })
+        }}
+      />
       <Piano
         activeMidis={activeMidi}
-        onAttack={(key: PianoKey) => {
+        onAttack={(key: PianoKey, expression: KeyExpression) => {
           apply(key.frequency, key.name)
-          void engine.playTone('piano', key.frequency).then(() => setLiveAnalyser(engine.getAnalyser()))
+          setHeld((current) =>
+            current.some((note) => note.midi === key.midi)
+              ? current
+              : [...current, { midi: key.midi, frequency: key.frequency, label: key.name }],
+          )
+          void synth.current?.noteOn(key.midi, key.frequency, expression.timbre).then(() => setLiveAnalyser(engine.getAnalyser()))
         }}
-        onRelease={() => engine.stopTone('piano')}
+        onExpression={(key, expression) => {
+          synth.current?.express(key.midi, expression.bendCents, expression.timbre)
+        }}
+        onRelease={(key) => {
+          setHeld((current) => current.filter((note) => note.midi !== key.midi))
+          synth.current?.noteOff(key.midi)
+        }}
       />
+      </div>
 
       <div className="viz-grid">
         <figure className="canvas-frame">

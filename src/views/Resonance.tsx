@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChladniPlate } from '../components/ChladniPlate'
 import { Lissajous } from '../components/Lissajous'
+import { ChordColor } from '../components/ChordColor'
 import { Piano } from '../components/Piano'
 import { Panel, Stat } from '../components/ui'
 import { Orb, Spectrum, Waveform } from '../components/viz'
@@ -146,13 +147,14 @@ export function Resonance() {
         </Panel>
       </div>
 
+      <ChordColor sources={chord.map((item) => ({ frequency: item.frequency, label: item.label }))} />
       <Piano
         activeMidis={activeMidis}
         onAttack={(key) => {
           toggle(key)
-          void engine.playTone('piano', key.frequency).then(() => setLiveAnalyser(engine.getAnalyser()))
+          void engine.playTone(`piano-${key.midi}`, key.frequency).then(() => setLiveAnalyser(engine.getAnalyser()))
         }}
-        onRelease={() => engine.stopTone('piano')}
+        onRelease={(key) => engine.stopTone(`piano-${key.midi}`)}
       />
 
       <figure className="canvas-frame wide">
