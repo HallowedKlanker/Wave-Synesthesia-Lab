@@ -1,5 +1,9 @@
 # Wave Synesthesia Lab
 
+[![▶ Watch the 60-second demo](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/preview.gif)](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/)
+
+[▶ Watch the 60-second demo](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/) · [Download the MP4 from the v4.2.0 release](https://github.com/HallowedKlanker/Wave-Synesthesia-Lab/releases/download/v4.2.0/wave-lab-demo.mp4)
+
 Wave Synesthesia Lab is a pitch-to-color and color-to-tone instrument. A musical note is painted as the color you get by shifting its frequency up into visible light, and a color is heard as the tone you get by shifting that light back down into a musical octave. The same hues dye fractals, number spirals, and a circle of fifths. A sheet-music reader turns a photo, scan, or PDF into notes you can correct and export. The Android app is the same lab, with the microphone, camera, and photo picker.
 
 ![A note painted as its octave-shifted color](docs/screenshots/01-sound-to-light.png)
