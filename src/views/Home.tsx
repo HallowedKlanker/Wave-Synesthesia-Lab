@@ -1,37 +1,82 @@
-const ROOMS = [
-  { id: 'sound', title: 'Sound → light', text: 'A note, lifted by octaves, becomes a color.' },
-  { id: 'light', title: 'Light → sound', text: 'A wavelength, halved by octaves, becomes a tone.' },
-  { id: 'voice', title: 'Voiceprint', text: 'Pitch, brightness, and formants of a voice or a bird.' },
-  { id: 'image', title: 'Image → sound', text: 'Drag across a picture and hear its hues.' },
-  { id: 'score', title: 'Score', text: 'MusicXML, MIDI, ABC, tab, or a photo of a printed page.' },
-  { id: 'fractal', title: 'Living fractal', text: 'A set that moves with the notes and the octave count.' },
-  { id: 'patterns', title: 'Spirals', text: 'Ulam, Sacks, Fibonacci, and the harmonic series.' },
-  { id: 'fifths', title: 'Circle of fifths', text: 'Keys as colors, and a chaos game on the circle.' },
-  { id: 'schumann', title: 'Schumann', text: 'The cavity modes, as a model, heard and seen.' },
-  { id: 'spectrum', title: 'Any wave', text: 'From ELF to gamma, folded onto one hue and one tone.' },
-  { id: 'resonance', title: 'Resonance', text: 'Chords, beats, Lissajous, and a Chladni plate.' },
-  { id: 'theory', title: 'The mapping', text: 'Why this is octave equivalence, not physical identity.' },
-]
+import { demoUrl, NAV_GROUPS, VIEWS, type ViewId } from '../catalog'
+import { rgbToHex, wavelengthToRgb } from '../lib/color'
+import { formatHz, noteToFrequency, prettifyNote } from '../lib/notes'
+import { soundToLight } from '../lib/spectrum'
+import { useLab } from '../state/LabContext'
+
+const STARTER = ['C4', 'E4', 'G4', 'A4', 'C5'] as const
 
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
+  const { engine, primary, setPrimary } = useLab()
+  const light = soundToLight(primary.frequency)
+  const hex = rgbToHex(wavelengthToRgb(light.wavelengthNm))
+
+  function play(name: string) {
+    const frequency = noteToFrequency(name)
+    setPrimary(frequency, name)
+    void engine.playTone('home', frequency, { duration: 1.4 })
+  }
+
+  const featured: ViewId[] = ['sound', 'image']
+
   return (
     <div className="view" data-view="home">
-      <header className="view-head">
+      <header className="view-head compact">
         <div className="kicker">Wave Synesthesia Lab</div>
         <h1>Hear a color. See a note.</h1>
-        <p className="lede">
-          Sound and light are different waves. This lab folds them together by octaves, so a pitch and a hue can share a number without pretending to be the same thing. It runs in the browser, installs as an app, and works offline after the first visit.
-        </p>
+        <p className="lede">Tap a note. The lab paints the color of that pitch, then you can keep going.</p>
       </header>
-      <div className="home-grid">
-        {ROOMS.map((room) => (
-          <button key={room.id} type="button" className="home-card" onClick={() => onOpen(room.id)}>
-            <span className="kicker">{room.id}</span>
-            <strong>{room.title}</strong>
-            <span>{room.text}</span>
-          </button>
-        ))}
-      </div>
+
+      <section className="welcome" aria-label="Start here">
+        <div className="welcome-swatch" style={{ background: hex }} aria-hidden="true" />
+        <div className="welcome-copy">
+          <div className="orb-title">{prettifyNote(primary.label)}</div>
+          <p className="hint">
+            {formatHz(primary.frequency)} · {light.wavelengthNm.toFixed(0)} nm
+          </p>
+          <div className="chips">
+            {STARTER.map((name) => (
+              <button key={name} type="button" className="chip" onClick={() => play(name)}>
+                {prettifyNote(name)}
+              </button>
+            ))}
+          </div>
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary" onClick={() => onOpen('sound')}>
+              Play the keyboard
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => onOpen('image')}>
+              Color → Sound (image & camera)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <a className="demo-card" href={demoUrl()}>
+        <span className="kicker">60 seconds</span>
+        <strong>Watch the tour</strong>
+        <span>A short walk through the lab, with sound.</span>
+      </a>
+
+      {NAV_GROUPS.filter((group) => group !== 'Start').map((group) => (
+        <section key={group} className="home-group" aria-label={group}>
+          <h2>{group}</h2>
+          <div className="home-grid">
+            {VIEWS.filter((room) => room.group === group).map((room) => (
+              <button
+                key={room.id}
+                type="button"
+                className={featured.includes(room.id) ? 'home-card featured' : 'home-card'}
+                onClick={() => onOpen(room.id)}
+              >
+                <span className="kicker">{room.hint}</span>
+                <strong>{room.title}</strong>
+                <span>{room.text}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

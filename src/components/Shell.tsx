@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NAV_GROUPS, VIEWS, type ViewId } from '../catalog'
 import { rgbToHex, wavelengthToRgb } from '../lib/color'
 import { formatHz, prettifyNote } from '../lib/notes'
 import { soundToLight } from '../lib/spectrum'
@@ -19,31 +20,12 @@ import { SpectrumExplorer } from '../views/SpectrumExplorer'
 import { Theory } from '../views/Theory'
 import { Voiceprint } from '../views/Voiceprint'
 
-const VIEWS = [
-  { id: 'home', index: '00', label: 'Home', hint: 'Start here' },
-  { id: 'sound', index: '01', label: 'Sound → Light', hint: 'Note to color' },
-  { id: 'light', index: '02', label: 'Light → Sound', hint: 'Color to tone' },
-  { id: 'voice', index: '03', label: 'Voiceprint', hint: 'Timbre and birdsong' },
-  { id: 'image', index: '04', label: 'Image → Sound', hint: 'Hue under the cursor' },
-  { id: 'score', index: '05', label: 'Score', hint: 'XML, MIDI, ABC, tab' },
-  { id: 'fractal', index: '06', label: 'Living fractal', hint: 'Moves with the notes' },
-  { id: 'patterns', index: '07', label: 'Spirals', hint: 'Ulam, Sacks, Fibonacci' },
-  { id: 'fifths', index: '08', label: 'Circle of fifths', hint: 'Keys and chaos game' },
-  { id: 'schumann', index: '09', label: 'Schumann', hint: 'Sonogram and moon' },
-  { id: 'spectrum', index: '10', label: 'Any wave', hint: 'ELF to gamma' },
-  { id: 'resonance', index: '11', label: 'Resonance', hint: 'Chords and beats' },
-  { id: 'equation', index: '12', label: 'Equations', hint: 'Plot and sonify' },
-  { id: 'theory', index: '13', label: 'The mapping', hint: 'How it works' },
-] as const
-
 const COLOR_MODES: { id: ColorMode; label: string }[] = [
   { id: 'note', label: 'Per note' },
   { id: 'bar-average', label: 'Average each bar' },
   { id: 'bar-blend', label: 'Blend each bar' },
   { id: 'section', label: 'Blend each section' },
 ]
-
-type ViewId = (typeof VIEWS)[number]['id']
 
 function readHash(): ViewId {
   const id = window.location.hash.replace('#', '')
@@ -59,6 +41,8 @@ function typingTarget(target: EventTarget | null): boolean {
 
 export function Shell() {
   const [view, setView] = useState<ViewId>(readHash)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [soundGate, setSoundGate] = useState<'wait' | 'blocked' | 'on'>('wait')
   const { primary, volume, setVolume, stopAudio, colorMode, setColorMode, engine } = useLab()
   const light = soundToLight(primary.frequency)
   const hex = rgbToHex(wavelengthToRgb(light.wavelengthNm))
@@ -79,7 +63,10 @@ export function Shell() {
 
   useEffect(() => {
     const unlock = () => {
-      void engine.resume()
+      void engine
+        .resume()
+        .then((ctx) => setSoundGate(ctx.state === 'running' ? 'on' : 'blocked'))
+        .catch(() => setSoundGate('blocked'))
     }
     window.addEventListener('pointerdown', unlock)
     return () => window.removeEventListener('pointerdown', unlock)
@@ -97,6 +84,7 @@ export function Shell() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
       if (typingTarget(event.target) || event.metaKey || event.ctrlKey || event.altKey) return
       if (!/^[0-9]$/.test(event.key)) return
       const index = Number(event.key) - 1
@@ -114,46 +102,65 @@ export function Shell() {
       window.history.pushState(null, '', next)
     }
     setView(id)
+    setMenuOpen(false)
   }
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <svg className="logo" viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="15.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <path
-              d="M5 18c2.4 0 2.4-7 5-7s2.6 14 5.2 14 2.6-14 5.2-14 2.6 7 5.2 7"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-          <div>
-            <div className="brand-kicker">octave laboratory</div>
-            <div className="brand-title">
-              Wave
-              <br />
-              Synesthesia
-              <br />
-              Lab
+      <a className="skip" href="#tool">
+        Skip to the tool
+      </a>
+      <aside className={menuOpen ? 'sidebar menu-open' : 'sidebar'}>
+        <div className="sidebar-bar">
+          <div className="brand">
+            <svg className="logo" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <path
+                d="M5 18c2.4 0 2.4-7 5-7s2.6 14 5.2 14 2.6-14 5.2-14 2.6 7 5.2 7"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <div>
+              <div className="brand-kicker">octave laboratory</div>
+              <div className="brand-title">
+                <span>Wave</span>
+                <span>Synesthesia</span>
+                <span>Lab</span>
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            className="btn menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="lab-nav"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? 'Close' : 'Tools'}
+          </button>
         </div>
-        <nav className="nav" aria-label="Sections">
-          {VIEWS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={view === item.id ? 'nav-btn active' : 'nav-btn'}
-              data-testid={`nav-${item.id}`}
-              onClick={() => go(item.id)}
-            >
-              <span className="nav-index">{item.index}</span>
-              <span className="nav-label">{item.label}</span>
-              <span className="nav-hint">{item.hint}</span>
-            </button>
+        <nav className="nav" id="lab-nav" aria-label="Sections">
+          {NAV_GROUPS.map((group) => (
+            <div key={group} className="nav-group">
+              <div className="nav-group-label">{group}</div>
+              {VIEWS.filter((item) => item.group === group).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={view === item.id ? 'nav-btn active' : 'nav-btn'}
+                  data-testid={`nav-${item.id}`}
+                  title={item.hint}
+                  onClick={() => go(item.id)}
+                >
+                  <span className="nav-index">{item.index}</span>
+                  <span className="nav-label">{item.label}</span>
+                  <span className="nav-hint">{item.hint}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-now">
@@ -201,7 +208,17 @@ export function Shell() {
             </button>
           </div>
         </header>
-        <div className="stage">
+        {soundGate === 'wait' && (
+          <p className="sound-gate" role="status">
+            Tap the page to turn sound on.
+          </p>
+        )}
+        {soundGate === 'blocked' && (
+          <p className="sound-gate" role="status">
+            Sound is still blocked. Tap the page once more, then press Play.
+          </p>
+        )}
+        <div className="stage" id="tool">
           {view === 'home' && <Home onOpen={(id) => go(id as ViewId)} />}
           {view === 'sound' && <SoundToLight />}
           {view === 'light' && <LightToSound />}

@@ -159,6 +159,7 @@ export function Voiceprint() {
           Play demo
         </button>
       </div>
+      <p className="hint">Play demo needs no permission. Record uses the microphone for 6 seconds and stays on this device.</p>
       <p className="hint">{status}</p>
       <figure className="canvas-frame plot" data-testid="spectrogram">
         <figcaption>Spectrogram, each moment tinted by its pitch</figcaption>
