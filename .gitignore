@@ -11,3 +11,8 @@ docs/screenshots/*
 keystore.properties
 local.properties
 .env*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*

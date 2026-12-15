@@ -1,12 +1,38 @@
 # Wave Synesthesia Lab
 
+**Hear color. See sound.** A browser and Android instrument that ties musical pitch, visible color, wave interference, equations and fractals together by octave equivalence.
+
+![License](https://img.shields.io/badge/license-MIT-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-React%20%2B%20Vite-3178C6?logo=typescript&logoColor=white)
+![Android](https://img.shields.io/badge/Android-Capacitor-3DDC84?logo=android&logoColor=white)
+![Built with](https://img.shields.io/badge/built%20with-Grok%20Bot-black)
+
 [![▶ Watch the 60-second demo](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/preview.gif)](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/)
 
-[▶ Watch the 60-second demo](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/) · [Download the MP4 from the v4.2.0 release](https://github.com/HallowedKlanker/Wave-Synesthesia-Lab/releases/download/v4.2.0/wave-lab-demo.mp4)
-
-Wave Synesthesia Lab is a pitch-to-color and color-to-tone instrument. A musical note is painted as the color you get by shifting its frequency up into visible light, and a color is heard as the tone you get by shifting that light back down into a musical octave. The same hues dye fractals, number spirals, and a circle of fifths. A sheet-music reader turns a photo, scan, or PDF into notes you can correct and export. The Android app is the same lab, with the microphone, camera, and photo picker.
+**[Live site](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/)** · [60-second demo](https://hallowedklanker.github.io/Wave-Synesthesia-Lab/demo/) · [Demo MP4](https://github.com/HallowedKlanker/Wave-Synesthesia-Lab/releases/download/v4.2.0/wave-lab-demo.mp4) · [Android APKs and site zip (v4.2.0)](https://github.com/HallowedKlanker/Wave-Synesthesia-Lab/releases/tag/v4.2.0)
 
 ![A note painted as its octave-shifted color](docs/screenshots/01-sound-to-light.png)
+
+## Features
+
+- **Pitch to light and back.** Doubling a note's frequency until it sits in the visible band gives its color. Halving a color's light frequency until it lands in a musical octave gives its tone, nearest note and cents.
+- **Chords and waves.** Beats, consonance, Lissajous figures and a Chladni plate. Sound is the Web Audio API with no backend.
+- **Voiceprint and birdsong.** Microphone or file analysis turned into a color trace over time.
+- **Sheet-music reader.** Photo, scan or PDF read in the browser (no neural model), with correction and MusicXML export. Also imports MusicXML, `.mxl`, MIDI, ABC and ASCII guitar tab.
+- **Equations you can hear.** Plot and sonify an expression in `t`.
+- **Fractals, spirals, circle of fifths.** Mandelbrot and Julia sets, number spirals and a chaos-game circle of fifths dyed with the same hues.
+- **Electromagnetic spectrum explorer, Schumann resonance and moon.** A labelled Schumann clock model, a cached Tomsk ELF sonogram, and a moon computed in the browser (Meeus ch. 49).
+- **Image to sound.** Turn a picture into tones.
+- **Keyboard and synth (v4.2).** Four-octave keyboard, polyphonic wavetable synth, live chord blend with an approximate Pantone match.
+- **Installable.** Service worker for offline use, web manifest, and the same app as a Capacitor Android build with microphone, camera and photo picker.
+
+## Tech stack
+
+TypeScript, React 19, Vite, Vitest, Web Audio API, Canvas and WebGL, pdf.js, fflate, Capacitor 7 (Android), GitHub Actions (hourly ELF sonogram cache), optional Node proxy for Audiveris.
+
+## Overview
+
+Wave Synesthesia Lab is a pitch-to-color and color-to-tone instrument. A musical note is painted as the color you get by shifting its frequency up into visible light, and a color is heard as the tone you get by shifting that light back down into a musical octave. The same hues dye fractals, number spirals, and a circle of fifths. A sheet-music reader turns a photo, scan, or PDF into notes you can correct and export. The Android app is the same lab, with the microphone, camera, and photo picker.
 
 Built with Grok Bot. Version 4.2 adds a four-octave keyboard, a polyphonic wavetable synth, a live chord blend with an approximate Pantone match, a computed moon, and a cached Tomsk ELF sonogram beside the Schumann clock model.
 
@@ -138,9 +164,38 @@ Parametric and polar modes draw geometry. The curve is then scanned once per cyc
 
 The fractal palette is a ramp through the current note’s color, or through the chord if you ask for that. Points that never escape stay nearly black. “Sonify path” walks the horizontal midline and turns escape time into a major-pentatonic melody rooted on the current note. Inside the set, the line rests.
 
-## Project layout
+## Project structure
 
-- `src/lib` — pitch, octave shifts, spectral color, consonance, expressions, FFT, fractal escape time
-- `src/lib/*.test.ts` — unit tests for that math
-- `src/audio/engine.ts` — Web Audio graph
-- `src/views` — the six rooms of the lab
+```
+src/lib/          pitch, octave shifts, spectral color, consonance, expressions, FFT,
+                  fractals, score reader (OMR), importers/exporters, moon, Pantone match
+src/lib/*.test.ts unit tests for that math (run with npm test)
+src/audio/        Web Audio engine and polyphonic wavetable synth
+src/components/   shared UI: piano, notation, Chladni plate, Lissajous, timeline, synth panel
+src/views/        one view per room of the lab (sound to light, light to sound, equations,
+                  fractals, score, voiceprint, Schumann, fifths, spectrum, ...)
+src/samples/      bundled sample pieces and score-reader fixtures
+src/data/         approximate Pantone Solid Coated table (MIT, see PANTONE_LICENSE.txt)
+public/           icons, manifest, cached Schumann sonogram
+android/          Capacitor Android project (signing secrets are never committed)
+omr-backend/      optional Audiveris proxy (see omr-backend/README.md)
+scripts/          fixture engraver
+docs/screenshots/ README images
+.github/workflows/ hourly SOS-70 sonogram cache for GitHub Pages
+```
+
+More on the Android build and installing the APK: [ANDROID.md](ANDROID.md).
+
+## Roadmap
+
+- [ ] More screenshots of the score reader and fractal rooms in this README
+- [ ] Neural-assisted score reading for tuplets, slurs, lyrics and slanted beams (the current reader is weak there)
+- [ ] Bass-clef accuracy: remaining step-or-two misses on half notes
+- [ ] Play Store build (AAB), privacy policy and listing
+- [ ] Live Schumann frequency series if a machine-readable source appears
+
+## License
+
+[MIT](LICENSE). The Pantone-approximation table in `src/data` is MIT-licensed by Radu Dragan ([color_library](https://github.com/jonalange/color_library)); see `src/data/PANTONE_LICENSE.txt`. Pantone is a trademark of Pantone LLC. The ELF sonogram belongs to the Space Observing System 70 in Tomsk and is shown with attribution.
+
+Built with [Grok Bot](https://x.ai).
