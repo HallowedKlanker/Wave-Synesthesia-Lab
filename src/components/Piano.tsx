@@ -200,9 +200,7 @@ export function Piano({
           })}
         </div>
       </div>
-      <p className="hint">
-        C2 to C6. Hold several keys. Slide up a key to open the filter, sideways to bend. Computer: A W S E D F T G Y H U J K is C4 to C5, 1–0 continues upward. [ and ] shift that map by an octave.
-      </p>
+      <p className="hint">C2–C6. Slide up a key to brighten it, sideways to bend. Computer keys A–K play from C4.</p>
     </div>
   )
 }

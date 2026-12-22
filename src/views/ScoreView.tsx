@@ -317,7 +317,7 @@ export function ScoreView() {
         </button>
       </div>
       <p className="hint">
-        G major is a Verovio engraving with a sharp, beams, and a rest. The other page buttons are public-domain scores, including Twinkle rotated 6°. A photo, scan, or PDF of your own uses the same reader.
+        Ode to Joy is already loaded — press Play. G major is a Verovio engraving with a sharp, beams, and a rest. Photograph and Take photo ask for the camera; the page stays on this device. If permission is blocked, use Import or one of the sample pages.
       </p>
       <details className="omr-backend">
         <summary>Optional recognizer</summary>

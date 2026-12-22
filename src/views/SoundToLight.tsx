@@ -9,6 +9,7 @@ import type { PianoKey } from '../lib/notes'
 import {
   describeCents,
   formatHz,
+  frequencyToMidi,
   frequencyToNearestNote,
   noteToFrequency,
   parseNote,
@@ -32,9 +33,22 @@ export function SoundToLight() {
   const [liveAnalyser, setLiveAnalyser] = useState<AnalyserNode | null>(null)
   const [held, setHeld] = useState<{ midi: number; frequency: number; label: string }[]>([])
   const [micNotes, setMicNotes] = useState<number[]>([])
-  const [synthSettings, setSynthSettings] = useState<SynthSettings>(SYNTH_PRESETS[0].settings)
+  const [synthSettings, setSynthSettings] = useState<SynthSettings>(() => ({
+    ...SYNTH_PRESETS[0].settings,
+    morph: Math.min(1, Math.max(0, (frequencyToMidi(primary.frequency) - 48) / 36)),
+  }))
   const synth = useRef<Synth | null>(null)
   if (!synth.current) synth.current = new Synth(engine)
+  useEffect(() => {
+    synth.current?.set(synthSettings)
+    // Apply the opening preset once. Later edits go through onChange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    setNoteText(primary.label)
+    setFreqText(primary.frequency >= 100 ? primary.frequency.toFixed(2) : primary.frequency.toFixed(3))
+  }, [primary.label, primary.frequency])
 
   function apply(frequency: number, label?: string) {
     const nearest = frequencyToNearestNote(frequency)
@@ -121,7 +135,7 @@ export function SoundToLight() {
       setMicStatus('Listening…')
       setError(null)
     } catch {
-      setError('Microphone permission was blocked. You can still play the keyboard.')
+      setError('Microphone permission was blocked. Allow it from the lock icon in the address bar, or keep playing the keyboard. Nothing is uploaded.')
       setListening(false)
     }
   }
@@ -145,17 +159,21 @@ export function SoundToLight() {
   }
 
   return (
-    <div className="view" data-view="sound">
-      <header className="view-head">
-        <div className="kicker">01 — sound to light</div>
-        <h1>A note, lifted by octaves, becomes a color.</h1>
-        <p className="lede">
-          Pick a pitch. The lab multiplies its frequency by powers of two until it sits in the visible band, about 400–790 THz, then paints that wavelength.
-        </p>
+    <div className="view view-sound" data-view="sound">
+      <header className="view-head compact sound-top">
+        <div>
+          <div className="kicker">01 — sound to light</div>
+          <h1>Tap a key. See its color.</h1>
+          <p className="lede">Keyboard first. Drag the scratch pad under the wave to glide a pitch and its color.</p>
+        </div>
+        <div className="now-chip" style={{ background: rgbToHex(rgb) }}>
+          <strong>{prettifyNote(nearest.sharpLabel)}</strong>
+          <span>{light.wavelengthNm.toFixed(0)} nm</span>
+        </div>
       </header>
 
-      <div className="hero-grid">
-        <Panel kicker="Source" title="Pitch">
+      <div className="sound-stage">
+        <div className="sound-play">
           <div className="field-row">
             <label className="field">
               <span className="field-label">Note</span>
@@ -187,18 +205,6 @@ export function SoundToLight() {
             </label>
           </div>
           <div className="chips">
-            {EXAMPLES.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className={primary.label === name ? 'chip active' : 'chip'}
-                onClick={() => apply(noteToFrequency(name), name)}
-              >
-                {prettifyNote(name)}
-              </button>
-            ))}
-          </div>
-          <div className="btn-row">
             <button
               type="button"
               className="btn btn-primary"
@@ -211,54 +217,62 @@ export function SoundToLight() {
             >
               Play tone
             </button>
-            <button type="button" className={listening ? 'btn btn-primary' : 'btn'} data-testid="mic-toggle" onClick={() => void toggleMic()}>
+            <button
+              type="button"
+              className={listening ? 'btn btn-primary' : 'btn'}
+              data-testid="mic-toggle"
+              title="The microphone stays in this browser. Nothing is recorded or uploaded."
+              onClick={() => void toggleMic()}
+            >
               {listening ? 'Stop microphone' : 'Use microphone'}
             </button>
+            {EXAMPLES.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={primary.label === name ? 'chip active' : 'chip'}
+                onClick={() => apply(noteToFrequency(name), name)}
+              >
+                {prettifyNote(name)}
+              </button>
+            ))}
           </div>
           {micStatus && <p className="hint">{micStatus}</p>}
           {error && <p className="error">{error}</p>}
-          <p className="formula">
-            f<sub>light</sub> = {primary.frequency.toFixed(2)} × 2<sup>{light.octaves}</sup>
-            {light.clamped ? ' , then pinned' : ''} = {formatHz(light.targetHz)}
-          </p>
-        </Panel>
-
-        <Panel kicker="Visible band" title={spectralName(light.wavelengthNm)} className="hero-panel">
-          <Orb rgb={rgb} title={prettifyNote(nearest.sharpLabel)} caption={describeCents(nearest.cents)} />
-          {nearest.sharpLabel !== nearest.flatLabel && (
-            <p className="enharmonic">
-              also {prettifyNote(nearest.flatLabel)}
-            </p>
-          )}
-          <div className="stats" aria-live="polite">
-            <Stat label="Heard as" value={prettifyNote(nearest.sharpLabel)} sub={describeCents(nearest.cents)} testId="stat-note" />
-            <Stat label="Frequency" value={formatHz(primary.frequency)} sub={`equal temperament ${formatHz(nearest.frequency)}`} testId="stat-hz" />
-            <Stat label="Octaves shifted" value={`${light.octaves >= 0 ? '+' : ''}${light.octaves}`} sub={light.clamped ? 'pinned to the edge' : 'exact powers of two'} testId="stat-octaves" />
-            <Stat label="Light frequency" value={formatHz(light.targetHz)} testId="stat-thz" />
-            <Stat label="Wavelength" value={`${light.wavelengthNm.toFixed(1)} nm`} sub={rgbToHex(rgb)} testId="stat-nm" />
-            <Stat label="Hue" value={spectralName(light.wavelengthNm)} sub="sRGB approximation" />
+          <div data-testid="keyboard-stage">
+            <Piano
+              activeMidis={activeMidi}
+              onAttack={(key: PianoKey, expression: KeyExpression) => {
+                apply(key.frequency, key.name)
+                setHeld((current) =>
+                  current.some((note) => note.midi === key.midi)
+                    ? current
+                    : [...current, { midi: key.midi, frequency: key.frequency, label: key.name }],
+                )
+                void synth.current?.noteOn(key.midi, key.frequency, expression.timbre).then(() => setLiveAnalyser(engine.getAnalyser()))
+              }}
+              onExpression={(key, expression) => {
+                synth.current?.express(key.midi, expression.bendCents, expression.timbre)
+              }}
+              onRelease={(key) => {
+                setHeld((current) => current.filter((note) => note.midi !== key.midi))
+                synth.current?.noteOff(key.midi)
+              }}
+            />
           </div>
-        </Panel>
+        </div>
+        <div className="sound-waves">
+          <figure className="canvas-frame">
+            <figcaption>Waveform</figcaption>
+            <Waveform frequencies={[primary.frequency]} color={rgbToHex(rgb)} analyser={liveAnalyser} live />
+          </figure>
+          <figure className="canvas-frame">
+            <figcaption>Spectrum</figcaption>
+            <Spectrum frequencies={[primary.frequency]} analyser={liveAnalyser} live />
+          </figure>
+        </div>
       </div>
 
-      <SpectrumBar nm={light.wavelengthNm} />
-      <OctaveLadder
-        fromLabel="sound"
-        fromHz={formatHz(primary.frequency)}
-        octaves={light.octaves}
-        toLabel="light"
-        toHz={formatHz(light.targetHz)}
-        extra={`${light.wavelengthNm.toFixed(1)} nm`}
-        clamped={light.clamped}
-      />
-      {light.clamped && (
-        <p className="warn">
-          This pitch falls in the narrow crack between the red and violet edges. The visible window is a little short of one octave, so the color is pinned to the nearer edge.
-        </p>
-      )}
-
-      <div data-testid="keyboard-stage">
-      <ChordColor sources={colorSources} />
       <SynthPanel
         settings={synthSettings}
         onChange={(partial) => {
@@ -269,37 +283,46 @@ export function SoundToLight() {
           })
         }}
       />
-      <Piano
-        activeMidis={activeMidi}
-        onAttack={(key: PianoKey, expression: KeyExpression) => {
-          apply(key.frequency, key.name)
-          setHeld((current) =>
-            current.some((note) => note.midi === key.midi)
-              ? current
-              : [...current, { midi: key.midi, frequency: key.frequency, label: key.name }],
-          )
-          void synth.current?.noteOn(key.midi, key.frequency, expression.timbre).then(() => setLiveAnalyser(engine.getAnalyser()))
-        }}
-        onExpression={(key, expression) => {
-          synth.current?.express(key.midi, expression.bendCents, expression.timbre)
-        }}
-        onRelease={(key) => {
-          setHeld((current) => current.filter((note) => note.midi !== key.midi))
-          synth.current?.noteOff(key.midi)
-        }}
-      />
-      </div>
 
-      <div className="viz-grid">
-        <figure className="canvas-frame">
-          <figcaption>Waveform</figcaption>
-          <Waveform frequencies={[primary.frequency]} color={rgbToHex(rgb)} analyser={liveAnalyser} live />
-        </figure>
-        <figure className="canvas-frame">
-          <figcaption>Spectrum</figcaption>
-          <Spectrum frequencies={[primary.frequency]} analyser={liveAnalyser} live />
-        </figure>
-      </div>
+      <ChordColor sources={colorSources} />
+
+      <details className="fold">
+        <summary>How this note becomes a color</summary>
+        <p className="lede">
+          The lab multiplies the pitch by powers of two until it sits in the visible band, about 400–790 THz, then paints that wavelength.
+        </p>
+        <p className="formula">
+          f<sub>light</sub> = {primary.frequency.toFixed(2)} × 2<sup>{light.octaves}</sup>
+          {light.clamped ? ' , then pinned' : ''} = {formatHz(light.targetHz)}
+        </p>
+        <SpectrumBar nm={light.wavelengthNm} />
+        <OctaveLadder
+          fromLabel="sound"
+          fromHz={formatHz(primary.frequency)}
+          octaves={light.octaves}
+          toLabel="light"
+          toHz={formatHz(light.targetHz)}
+          extra={`${light.wavelengthNm.toFixed(1)} nm`}
+          clamped={light.clamped}
+        />
+        {light.clamped && (
+          <p className="warn">
+            This pitch falls in the narrow crack between the red and violet edges. The visible window is a little short of one octave, so the color is pinned to the nearer edge.
+          </p>
+        )}
+        <Panel kicker="Visible band" title={spectralName(light.wavelengthNm)}>
+          <Orb rgb={rgb} title={prettifyNote(nearest.sharpLabel)} caption={describeCents(nearest.cents)} />
+          {nearest.sharpLabel !== nearest.flatLabel && <p className="enharmonic">also {prettifyNote(nearest.flatLabel)}</p>}
+          <div className="stats" aria-live="polite">
+            <Stat label="Heard as" value={prettifyNote(nearest.sharpLabel)} sub={describeCents(nearest.cents)} testId="stat-note" />
+            <Stat label="Frequency" value={formatHz(primary.frequency)} sub={`equal temperament ${formatHz(nearest.frequency)}`} testId="stat-hz" />
+            <Stat label="Octaves shifted" value={`${light.octaves >= 0 ? '+' : ''}${light.octaves}`} sub={light.clamped ? 'pinned to the edge' : 'exact powers of two'} testId="stat-octaves" />
+            <Stat label="Light frequency" value={formatHz(light.targetHz)} testId="stat-thz" />
+            <Stat label="Wavelength" value={`${light.wavelengthNm.toFixed(1)} nm`} sub={rgbToHex(rgb)} testId="stat-nm" />
+            <Stat label="Hue" value={spectralName(light.wavelengthNm)} sub="sRGB approximation" />
+          </div>
+        </Panel>
+      </details>
     </div>
   )
 }
