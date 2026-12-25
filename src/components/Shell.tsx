@@ -15,6 +15,7 @@ import { Patterns } from '../views/Patterns'
 import { Resonance } from '../views/Resonance'
 import { Schumann } from '../views/Schumann'
 import { ScoreView } from '../views/ScoreView'
+import { SoundEquations } from '../views/SoundEquations'
 import { SoundToLight } from '../views/SoundToLight'
 import { SpectrumExplorer } from '../views/SpectrumExplorer'
 import { Theory } from '../views/Theory'
@@ -28,7 +29,7 @@ const COLOR_MODES: { id: ColorMode; label: string }[] = [
 ]
 
 function readHash(): ViewId {
-  const id = window.location.hash.replace('#', '')
+  const id = window.location.hash.replace('#', '').split(/[?&]/)[0]
   if (VIEWS.some((view) => view.id === id)) return id as ViewId
   return 'home'
 }
@@ -232,6 +233,7 @@ export function Shell() {
           {view === 'spectrum' && <SpectrumExplorer />}
           {view === 'resonance' && <Resonance />}
           {view === 'equation' && <Equations />}
+          {view === 'soundeq' && <SoundEquations />}
           {view === 'theory' && <Theory />}
         </div>
       </div>

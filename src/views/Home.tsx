@@ -17,7 +17,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     void engine.playTone('home', frequency, { duration: 1.4 })
   }
 
-  const featured: ViewId[] = ['sound', 'image']
+  const featured: ViewId[] = ['sound', 'image', 'soundeq']
 
   return (
     <div className="view" data-view="home">
@@ -47,6 +47,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             </button>
             <button type="button" className="btn btn-primary" onClick={() => onOpen('image')}>
               Color → Sound (image & camera)
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => onOpen('soundeq')}>
+              Equations of Sound
             </button>
           </div>
         </div>
