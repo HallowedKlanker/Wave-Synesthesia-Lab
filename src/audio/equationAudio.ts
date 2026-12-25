@@ -1,3 +1,5 @@
+import { compileExpression } from '../lib/expr'
+import { DEFAULT_RACK, fractalLayers, logisticStep, type ModifierRack, type SandboxEquation } from '../lib/equationSandbox'
 import { ensembleGain, foldAudible, zetaChord, type FigureId } from '../lib/soundFigures'
 import type { AudioEngine } from './engine'
 
@@ -7,6 +9,7 @@ type Nodes = {
   stop: () => void
   follow: (params: Record<string, number>, signal: number) => void
   pulse: (hz: number) => void
+  applyRack: (rack: ModifierRack) => void
 }
 
 /**
@@ -18,6 +21,10 @@ export class EquationEnsemble {
   private bus: GainNode | null = null
   private voices = new Map<FigureId, Nodes>()
   private playing = new Set<FigureId>()
+  private racks = new Map<string, ModifierRack>()
+  private custom: Nodes | null = null
+  private customOn = false
+  private chaosX = 0.42
 
   constructor(private engine: AudioEngine) {}
 
@@ -57,7 +64,42 @@ export class EquationEnsemble {
 
   follow(id: FigureId, params: Record<string, number>, signal: number): void {
     if (!this.playing.has(id)) return
-    this.voices.get(id)?.follow(params, signal)
+    const voice = this.voices.get(id)
+    if (!voice) return
+    voice.follow(params, signal)
+    voice.applyRack(this.racks.get(id) ?? DEFAULT_RACK)
+  }
+
+  setRack(id: string, rack: ModifierRack): void {
+    this.racks.set(id, rack)
+  }
+
+  analyserCustom(): AnalyserNode | null {
+    return this.custom?.analyser ?? null
+  }
+
+  async playCustom(equation: SandboxEquation): Promise<void> {
+    const ctx = await this.engine.resume()
+    const master = await this.engine.output()
+    this.ensureBus(ctx, master)
+    this.custom?.stop()
+    this.custom = buildCustomVoice(ctx, this.bus!, equation)
+    this.customOn = true
+    const now = ctx.currentTime
+    this.custom.gain.gain.setTargetAtTime(0.22, now, 0.04)
+    this.stageCustom()
+  }
+
+  updateCustom(equation: SandboxEquation): void {
+    if (!this.customOn || !this.custom) return
+    this.custom.follow(equation.vars, 0)
+    this.custom.applyRack(equation.rack)
+  }
+
+  muteCustom(): void {
+    this.customOn = false
+    if (this.custom && this.ctx) this.custom.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05)
+    this.stageCustom()
   }
 
   pulse(id: FigureId, hz: number): void {
@@ -70,6 +112,14 @@ export class EquationEnsemble {
     for (const voice of this.voices.values()) voice.stop()
     this.voices.clear()
     this.playing.clear()
+    this.custom?.stop()
+    this.custom = null
+    this.customOn = false
+  }
+
+  tickChaos(rack: ModifierRack): number {
+    this.chaosX = logisticStep(this.chaosX, rack.chaos)
+    return this.chaosX
   }
 
   private ensureBus(ctx: AudioContext, master: GainNode): void {
@@ -90,7 +140,12 @@ export class EquationEnsemble {
 
   private stage(): void {
     if (!this.bus || !this.ctx) return
-    this.bus.gain.setTargetAtTime(ensembleGain(this.playing.size), this.ctx.currentTime, 0.06)
+    const count = this.playing.size + (this.customOn ? 1 : 0)
+    this.bus.gain.setTargetAtTime(ensembleGain(count), this.ctx.currentTime, 0.06)
+  }
+
+  private stageCustom(): void {
+    this.stage()
   }
 }
 
@@ -211,12 +266,44 @@ function buildVoice(ctx: AudioContext, bus: GainNode, id: FigureId, params: Reco
   }
 
   follow(params, 0)
+  if (oscillators.length === 0) tone('sine', 196, 0.0001)
+  const doubling: { osc: OscillatorNode; gain: GainNode }[] = []
+  for (let i = 1; i <= 5; i++) {
+    const osc = ctx.createOscillator()
+    const g = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = 220 * 2 ** i
+    g.gain.value = 0
+    osc.connect(g)
+    g.connect(gain)
+    osc.start()
+    oscillators.push(osc)
+    doubling.push({ osc, gain: g })
+  }
+
+  const applyRack = (rack: ModifierRack) => {
+    const now = ctx.currentTime
+    const layers = fractalLayers(rack.depth, rack.decay, rack.multiplier)
+    const chaos = logisticStep(0.42, rack.chaos)
+    const base = oscillators[0]?.frequency.value ?? 220
+    doubling.forEach((layer, index) => {
+      const spec = layers[index + 1]
+      const on = Boolean(spec) && rack.depth > index
+      layer.osc.frequency.setTargetAtTime(base * (spec?.freqMul ?? 2 ** (index + 1)), now, 0.05)
+      layer.gain.gain.setTargetAtTime(on ? 0.16 * (spec?.gain ?? 0) : 0, now, 0.05)
+    })
+    if (oscillators[0]) {
+      const mod = rack.modMode === 'off' ? 0 : rack.modDepth * 60
+      oscillators[0].detune.setTargetAtTime((chaos - 0.5) * 140 + mod, now, 0.08)
+    }
+  }
 
   return {
     gain,
     analyser,
     follow,
     pulse,
+    applyRack,
     stop: () => {
       const now = ctx.currentTime
       gain.gain.cancelScheduledValues(now)
@@ -233,6 +320,105 @@ function buildVoice(ctx: AudioContext, bus: GainNode, id: FigureId, params: Reco
       } catch {
         /* already stopped */
       }
+      doubling.forEach((layer) => {
+        try {
+          layer.osc.stop(now + 0.08)
+        } catch {
+          /* already stopped */
+        }
+      })
     },
   }
+}
+
+function buildCustomVoice(ctx: AudioContext, bus: GainNode, equation: SandboxEquation): Nodes {
+  const gain = ctx.createGain()
+  gain.gain.value = 0
+  const analyser = ctx.createAnalyser()
+  analyser.fftSize = 1024
+  gain.connect(analyser)
+  analyser.connect(bus)
+  const osc = ctx.createOscillator()
+  const partials: OscillatorNode[] = [osc]
+  try {
+    const wave = sampleEquation(equation)
+    osc.setPeriodicWave(ctx.createPeriodicWave(wave.real, wave.imag))
+  } catch {
+    osc.type = 'sine'
+  }
+  const freq = equation.vars.f ?? 220
+  osc.frequency.value = freq
+  osc.connect(gain)
+  osc.start()
+  const layers: { osc: OscillatorNode; gain: GainNode }[] = []
+  for (let i = 1; i <= 5; i++) {
+    const layer = ctx.createOscillator()
+    const g = ctx.createGain()
+    layer.type = 'sine'
+    layer.frequency.value = freq * 2 ** i
+    g.gain.value = 0
+    layer.connect(g)
+    g.connect(gain)
+    layer.start()
+    partials.push(layer)
+    layers.push({ osc: layer, gain: g })
+  }
+  const follow = (vars: Record<string, number>) => {
+    const now = ctx.currentTime
+    osc.frequency.setTargetAtTime(vars.f ?? 220, now, 0.05)
+  }
+  const applyRack = (rack: ModifierRack) => {
+    const now = ctx.currentTime
+    const specs = fractalLayers(rack.depth, rack.decay, rack.multiplier)
+    const chaos = logisticStep(0.42, rack.chaos)
+    const base = osc.frequency.value
+    layers.forEach((layer, index) => {
+      const spec = specs[index + 1]
+      layer.osc.frequency.setTargetAtTime(base * (spec?.freqMul ?? 2), now, 0.05)
+      layer.gain.gain.setTargetAtTime(spec && rack.depth > index ? 0.14 * spec.gain : 0, now, 0.05)
+    })
+    osc.detune.setTargetAtTime((chaos - 0.5) * 160, now, 0.06)
+  }
+  applyRack(equation.rack)
+  return {
+    gain,
+    analyser,
+    follow,
+    pulse: () => {},
+    applyRack,
+    stop: () => {
+      const now = ctx.currentTime
+      gain.gain.setTargetAtTime(0, now, 0.03)
+      partials.forEach((node) => {
+        try {
+          node.stop(now + 0.08)
+        } catch {
+          /* already stopped */
+        }
+      })
+    },
+  }
+}
+
+function sampleEquation(equation: SandboxEquation): { real: Float32Array; imag: Float32Array } {
+  const n = 64
+  const real = new Float32Array(n)
+  const imag = new Float32Array(n)
+  const freq = equation.vars.f ?? 220
+  if (equation.mode === 'iterative') {
+    let x = 0.42
+    const r = equation.vars.r ?? equation.rack.chaos
+    for (let i = 1; i < n; i++) {
+      x = logisticStep(x, r)
+      imag[i] = (x - 0.5) * 1.4
+    }
+    return { real, imag }
+  }
+  const expr = compileExpression(equation.mode === 'parametric' ? equation.formulaY || equation.formula : equation.formula)
+  for (let i = 1; i < n; i++) {
+    const t = i / n / Math.max(20, freq)
+    const value = expr({ ...equation.vars, t, f: freq, x: 0.42, n: i })
+    imag[i] = Number.isFinite(value) ? Math.max(-1.5, Math.min(1.5, value)) : 0
+  }
+  return { real, imag }
 }

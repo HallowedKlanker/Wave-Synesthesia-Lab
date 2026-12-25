@@ -29,7 +29,7 @@ const COLOR_MODES: { id: ColorMode; label: string }[] = [
 ]
 
 function readHash(): ViewId {
-  const id = window.location.hash.replace('#', '')
+  const id = window.location.hash.replace('#', '').split(/[?&]/)[0]
   if (VIEWS.some((view) => view.id === id)) return id as ViewId
   return 'home'
 }

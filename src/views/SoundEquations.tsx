@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefOb
 import { EquationEnsemble } from '../audio/equationAudio'
 import { advance, counterText, createSim, drawFigure, resetGrowth, stepGrowth, type Sim } from '../lib/figureDraw'
 import { FIGURES, defaultParams, figureById, type FigureId } from '../lib/soundFigures'
+import { DEFAULT_RACK, type ModifierRack, type SandboxEquation } from '../lib/equationSandbox'
+import { EquationSandbox, ModifierRack as ModifierRackPanel, forkFromFigure } from './EquationSandbox'
 import { useLab } from '../state/LabContext'
 
 const EVENT_FIGURES = new Set<FigureId>(['fibonacci', 'euclid', 'sierpinski', 'cantor', 'pascal', 'koch', 'conway', 'binary', 'fir', 'tree3d', 'brownian'])
@@ -11,6 +13,9 @@ export function SoundEquations() {
   const ensemble = useMemo(() => new EquationEnsemble(engine), [engine])
   const [playing, setPlaying] = useState<FigureId[]>([])
   const [solo, setSolo] = useState<FigureId | null>(null)
+  const [tab, setTab] = useState<'figures' | 'sandbox'>('figures')
+  const [seed, setSeed] = useState<SandboxEquation | null>(null)
+  const [rack, setRack] = useState<ModifierRack>({ ...DEFAULT_RACK })
   const [params, setParams] = useState<Record<FigureId, Record<string, number>>>(() =>
     Object.fromEntries(FIGURES.map((figure) => [figure.id, defaultParams(figure)])) as Record<FigureId, Record<string, number>>,
   )
@@ -45,6 +50,17 @@ export function SoundEquations() {
           Each tile is a live figure. Play several at once and they layer, or open one for the sliders. Growth figures can be replayed from a single seed.
         </p>
       </header>
+      <div className="chips">
+        <button type="button" className={tab === 'figures' ? 'chip active' : 'chip'} onClick={() => setTab('figures')}>
+          Figures
+        </button>
+        <button type="button" className={tab === 'sandbox' ? 'chip active' : 'chip'} onClick={() => setTab('sandbox')}>
+          Custom sandbox
+        </button>
+      </div>
+      {tab === 'sandbox' ? (
+        <EquationSandbox ensemble={ensemble} seed={seed} onSeedUsed={() => setSeed(null)} />
+      ) : (
       <div className="eq-grid">
         {FIGURES.map((figure) => (
           <FigureTile
@@ -53,11 +69,17 @@ export function SoundEquations() {
             params={params[figure.id]}
             playing={playing.includes(figure.id)}
             ensemble={ensemble}
+            rack={rack}
             onToggle={() => void toggle(figure.id)}
             onOpen={() => setSolo(figure.id)}
+            onFork={() => {
+              setSeed(forkFromFigure(figure.id))
+              setTab('sandbox')
+            }}
           />
         ))}
       </div>
+      )}
       {solo && (
         <SoloView
           id={solo}
@@ -65,6 +87,8 @@ export function SoundEquations() {
           playing={playing.includes(solo)}
           ensemble={ensemble}
           onParam={(key, value) => setParam(solo, key, value)}
+          rack={rack}
+          onRack={setRack}
           onToggle={() => void toggle(solo)}
           onClose={() => setSolo(null)}
         />
@@ -78,15 +102,19 @@ function FigureTile({
   params,
   playing,
   ensemble,
+  rack,
   onToggle,
   onOpen,
+  onFork,
 }: {
   id: FigureId
   params: Record<string, number>
   playing: boolean
   ensemble: EquationEnsemble
+  rack: ModifierRack
   onToggle: () => void
   onOpen: () => void
+  onFork: () => void
 }) {
   const figure = figureById(id)
   const simRef = useRef<Sim | null>(null)
@@ -110,6 +138,7 @@ function FigureTile({
     params,
     playing,
     ensemble,
+    rack,
     canvasRef,
     waveRef,
     simRef,
@@ -135,6 +164,9 @@ function FigureTile({
         <button type="button" className={playing ? 'btn btn-primary' : 'btn'} onClick={onToggle}>
           {playing ? 'Mute' : 'Play'}
         </button>
+        <button type="button" className="btn" onClick={onFork}>
+          Fork to sandbox
+        </button>
         {figure.growth && (
           <button
             type="button"
@@ -156,6 +188,8 @@ function SoloView({
   params,
   playing,
   ensemble,
+  rack,
+  onRack,
   onParam,
   onToggle,
   onClose,
@@ -164,6 +198,8 @@ function SoloView({
   params: Record<string, number>
   playing: boolean
   ensemble: EquationEnsemble
+  rack: ModifierRack
+  onRack: (rack: ModifierRack) => void
   onParam: (key: string, value: number) => void
   onToggle: () => void
   onClose: () => void
@@ -188,6 +224,7 @@ function SoloView({
     params,
     playing,
     ensemble,
+    rack,
     canvasRef,
     waveRef,
     simRef,
@@ -213,6 +250,7 @@ function SoloView({
         </header>
         <canvas ref={canvasRef} className="eq-solo-canvas" width={720} height={380} />
         <canvas ref={waveRef} className="eq-wave" width={720} height={48} aria-label={`Sound of ${figure.title}`} />
+        <ModifierRackPanel rack={rack} onChange={onRack} />
         <div className="eq-sliders">
           {figure.params.map((param) => (
             <label key={param.key} className="synth-slider">
@@ -267,6 +305,7 @@ function useFigureLoop({
   params,
   playing,
   ensemble,
+  rack,
   canvasRef,
   waveRef,
   simRef,
@@ -278,6 +317,7 @@ function useFigureLoop({
   params: Record<string, number>
   playing: boolean
   ensemble: EquationEnsemble
+  rack: ModifierRack
   canvasRef: RefObject<HTMLCanvasElement | null>
   waveRef: RefObject<HTMLCanvasElement | null>
   simRef: MutableRefObject<Sim | null>
@@ -287,8 +327,10 @@ function useFigureLoop({
 }) {
   const paramsRef = useRef(params)
   const playingRef = useRef(playing)
+  const rackRef = useRef(rack)
   paramsRef.current = params
   playingRef.current = playing
+  rackRef.current = rack
 
   useEffect(() => {
     simRef.current = createSim(id, paramsRef.current)
@@ -309,7 +351,32 @@ function useFigureLoop({
       }
       advance(sim, id, paramsRef.current, dt, !large)
       const ctx = canvas.getContext('2d')
-      if (ctx) drawFigure(ctx, canvas.width, canvas.height, id, paramsRef.current, sim)
+      if (ctx) {
+        drawFigure(ctx, canvas.width, canvas.height, id, paramsRef.current, sim)
+        const depth = rackRef.current.depth
+        if (depth > 0) {
+          ctx.save()
+          ctx.globalAlpha = rackRef.current.decay
+          ctx.translate(canvas.width / 2, canvas.height / 2)
+          ctx.scale(1 / rackRef.current.multiplier, 1 / rackRef.current.multiplier)
+          ctx.translate(-canvas.width / 2, -canvas.height / 2)
+          drawFigure(ctx, canvas.width, canvas.height, id, paramsRef.current, sim)
+          ctx.restore()
+        }
+        if (rackRef.current.chaos > 3) {
+          ctx.strokeStyle = 'rgba(255, 210, 140, 0.45)'
+          ctx.beginPath()
+          let x = 0.42
+          for (let i = 0; i < 24; i++) {
+            x = rackRef.current.chaos * x * (1 - x)
+            const px = (i / 23) * canvas.width
+            const py = canvas.height - x * canvas.height
+            if (i === 0) ctx.moveTo(px, py)
+            else ctx.lineTo(px, py)
+          }
+          ctx.stroke()
+        }
+      }
       const text = counterText(id, sim, paramsRef.current)
       if (text !== lastCount) {
         lastCount = text
@@ -317,7 +384,8 @@ function useFigureLoop({
       }
       if (playingRef.current) {
         const signal = id === 'lorenz' ? sim.lorenz.x : id === 'euler' ? sim.t : sim.counter
-        ensemble.follow(id, paramsRef.current, signal)
+        ensemble.setRack(id, rackRef.current)
+      ensemble.follow(id, paramsRef.current, signal)
         if (sim.pulse) ensemble.pulse(id, sim.pulse)
         else if (EVENT_FIGURES.has(id) && !sim.pulse && Math.floor(sim.t * 3) !== Math.floor((sim.t - dt) * 3) && id !== 'conway' && id !== 'binary' && id !== 'fir' && id !== 'tree3d' && id !== 'brownian') {
           ensemble.pulse(id, 220 + ((sim.counter + Math.floor(sim.t * 3)) % 8) * 40)
