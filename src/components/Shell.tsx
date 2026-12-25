@@ -15,6 +15,7 @@ import { Patterns } from '../views/Patterns'
 import { Resonance } from '../views/Resonance'
 import { Schumann } from '../views/Schumann'
 import { ScoreView } from '../views/ScoreView'
+import { SoundEquations } from '../views/SoundEquations'
 import { SoundToLight } from '../views/SoundToLight'
 import { SpectrumExplorer } from '../views/SpectrumExplorer'
 import { Theory } from '../views/Theory'
@@ -232,6 +233,7 @@ export function Shell() {
           {view === 'spectrum' && <SpectrumExplorer />}
           {view === 'resonance' && <Resonance />}
           {view === 'equation' && <Equations />}
+          {view === 'soundeq' && <SoundEquations />}
           {view === 'theory' && <Theory />}
         </div>
       </div>

@@ -21,6 +21,7 @@ export const VIEWS = [
   { id: 'resonance', index: '11', label: 'Resonance', hint: 'Chords and beats', title: 'Resonance', text: 'Chords, beats, Lissajous, and a Chladni plate.', group: 'Go further' },
   { id: 'equation', index: '12', label: 'Equations', hint: 'Plot and sonify', title: 'Equations', text: 'Plot an expression and hear it.', group: 'Go further' },
   { id: 'theory', index: '13', label: 'The mapping', hint: 'How it works', title: 'The mapping', text: 'Why this is octave equivalence, not physical identity.', group: 'How it works' },
+  { id: 'soundeq', index: '14', label: 'Equations of Sound', hint: 'Figures you can hear', title: 'Equations of Sound', text: 'Twenty-four figures, each with its own picture and sound. Play several at once.', group: 'Go further' },
 ] as const
 
 export type ViewId = (typeof VIEWS)[number]['id']
