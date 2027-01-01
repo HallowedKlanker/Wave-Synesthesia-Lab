@@ -17,6 +17,7 @@ import { Schumann } from '../views/Schumann'
 import { ScoreView } from '../views/ScoreView'
 import { SoundEquations } from '../views/SoundEquations'
 import { TuningFork } from '../views/TuningFork'
+import { UpdateBanner, UpdateFooter } from './UpdateBanner'
 import { SoundToLight } from '../views/SoundToLight'
 import { SpectrumExplorer } from '../views/SpectrumExplorer'
 import { Theory } from '../views/Theory'
@@ -210,6 +211,7 @@ export function Shell() {
             </button>
           </div>
         </header>
+        <UpdateBanner />
         {soundGate === 'wait' && (
           <p className="sound-gate" role="status">
             Tap the page to turn sound on.
@@ -238,6 +240,7 @@ export function Shell() {
           {view === 'fork' && <TuningFork />}
           {view === 'theory' && <Theory />}
         </div>
+        <UpdateFooter />
       </div>
     </div>
   )

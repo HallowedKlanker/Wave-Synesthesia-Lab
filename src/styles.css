@@ -885,6 +885,21 @@ select {
 .fork-readout { display: flex; gap: 8px; align-items: center; margin: 0; }
 .fork-wave { width: 100%; height: auto; display: block; border-radius: 10px; background: #08090d; }
 .fork-beat { display: flex; flex-direction: column; gap: 6px; }
+.update-banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 10px 28px;
+  background: rgba(var(--accent-rgb), 0.18);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.45);
+}
+.update-banner span { display: block; color: var(--muted); font-size: 13px; }
+.update-progress { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #0c0e13; overflow: hidden; }
+.update-progress i { display: block; height: 100%; background: var(--accent); }
+.update-footer { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 28px 24px; color: var(--muted); font-size: 13px; }
 @media (max-width: 980px) { .fork-row { grid-template-columns: 1fr; } }
 @media (max-width: 980px) {
   .eq-sliders { grid-template-columns: 1fr; }
