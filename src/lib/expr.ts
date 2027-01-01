@@ -43,6 +43,7 @@ const FUNCS: Record<string, (...args: number[]) => number> = {
   max: Math.max,
   pow: Math.pow,
   hypot: Math.hypot,
+  mod: (a: number, b: number) => a % b,
 }
 
 type Token =
@@ -307,4 +308,28 @@ export function compileExpression(source: string): (ctx: EvalContext) => number 
 
 export function evaluateExpression(source: string, ctx: EvalContext): number {
   return compileExpression(source)(ctx)
+}
+
+const RESERVED_NAMES = new Set([
+  't', 'x', 'y', 'n', 'f', 'theta',
+  'pi', 'e', 'phi', 'tau',
+  ...Object.keys(FUNCS),
+])
+
+/** Names a formula uses that are not inputs, constants, or functions. */
+export function collectVariables(source: string): string[] {
+  const trimmed = source.trim()
+  if (!trimmed) return []
+  const tokens = tokenize(trimmed)
+  const names: string[] = []
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (token.type !== 'id') continue
+    const next = tokens[i + 1]
+    if (next?.type === 'lp') continue
+    const name = token.value
+    if (RESERVED_NAMES.has(name.toLowerCase())) continue
+    if (!names.includes(name)) names.push(name)
+  }
+  return names
 }
