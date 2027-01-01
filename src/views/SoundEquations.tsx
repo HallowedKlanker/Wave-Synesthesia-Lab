@@ -4,6 +4,7 @@ import { advance, counterText, createSim, drawFigure, resetGrowth, stepGrowth, t
 import { FIGURES, defaultParams, figureById, type FigureId } from '../lib/soundFigures'
 import { DEFAULT_RACK, type ModifierRack, type SandboxEquation } from '../lib/equationSandbox'
 import { EquationSandbox, ModifierRack as ModifierRackPanel, forkFromFigure } from './EquationSandbox'
+import { TuningFork } from './TuningFork'
 import { useLab } from '../state/LabContext'
 
 const EVENT_FIGURES = new Set<FigureId>(['fibonacci', 'euclid', 'sierpinski', 'cantor', 'pascal', 'koch', 'conway', 'binary', 'fir', 'tree3d', 'brownian'])
@@ -13,7 +14,7 @@ export function SoundEquations() {
   const ensemble = useMemo(() => new EquationEnsemble(engine), [engine])
   const [playing, setPlaying] = useState<FigureId[]>([])
   const [solo, setSolo] = useState<FigureId | null>(null)
-  const [tab, setTab] = useState<'figures' | 'sandbox'>('figures')
+  const [tab, setTab] = useState<'figures' | 'sandbox' | 'fork'>('figures')
   const [seed, setSeed] = useState<SandboxEquation | null>(null)
   const [rack, setRack] = useState<ModifierRack>({ ...DEFAULT_RACK })
   const [params, setParams] = useState<Record<FigureId, Record<string, number>>>(() =>
@@ -57,9 +58,14 @@ export function SoundEquations() {
         <button type="button" className={tab === 'sandbox' ? 'chip active' : 'chip'} onClick={() => setTab('sandbox')}>
           Custom sandbox
         </button>
+        <button type="button" className={tab === 'fork' ? 'chip active' : 'chip'} onClick={() => setTab('fork')}>
+          Tuning fork
+        </button>
       </div>
       {tab === 'sandbox' ? (
         <EquationSandbox ensemble={ensemble} seed={seed} onSeedUsed={() => setSeed(null)} />
+      ) : tab === 'fork' ? (
+        <TuningFork />
       ) : (
       <div className="eq-grid">
         {FIGURES.map((figure) => (

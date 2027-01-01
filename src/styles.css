@@ -876,6 +876,16 @@ select {
 .eq-swatch { width: 36px; height: 36px; border-radius: 50%; flex: none; }
 .eq-color span { display: block; font-family: var(--mono); font-size: 12px; }
 .eq-library-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fork-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fork-row.single { grid-template-columns: minmax(0, 520px); }
+.fork-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+.fork-hit { border: 0; background: transparent; padding: 0; }
+.fork-svg { width: 160px; height: 220px; display: block; margin: 0 auto; }
+.fork-tune { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.fork-readout { display: flex; gap: 8px; align-items: center; margin: 0; }
+.fork-wave { width: 100%; height: auto; display: block; border-radius: 10px; background: #08090d; }
+.fork-beat { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 980px) { .fork-row { grid-template-columns: 1fr; } }
 @media (max-width: 980px) {
   .eq-sliders { grid-template-columns: 1fr; }
 }

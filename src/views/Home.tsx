@@ -51,6 +51,9 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
             <button type="button" className="btn btn-primary" onClick={() => onOpen('soundeq')}>
               Equations of Sound
             </button>
+            <button type="button" className="btn btn-primary" onClick={() => onOpen('fork')}>
+              Tuning fork
+            </button>
           </div>
         </div>
       </section>

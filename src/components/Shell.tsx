@@ -16,6 +16,7 @@ import { Resonance } from '../views/Resonance'
 import { Schumann } from '../views/Schumann'
 import { ScoreView } from '../views/ScoreView'
 import { SoundEquations } from '../views/SoundEquations'
+import { TuningFork } from '../views/TuningFork'
 import { SoundToLight } from '../views/SoundToLight'
 import { SpectrumExplorer } from '../views/SpectrumExplorer'
 import { Theory } from '../views/Theory'
@@ -234,6 +235,7 @@ export function Shell() {
           {view === 'resonance' && <Resonance />}
           {view === 'equation' && <Equations />}
           {view === 'soundeq' && <SoundEquations />}
+          {view === 'fork' && <TuningFork />}
           {view === 'theory' && <Theory />}
         </div>
       </div>
