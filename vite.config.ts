@@ -24,7 +24,7 @@ function offlineShell(): Plugin {
       const files = walk(dist)
         .map((file) => `./${relative(dist, file).split('\\').join('/')}`)
         .filter((file) => file !== './sw.js')
-      const cache = `synesthesia-${files.length}-${files.join('|').length}`
+      const cache = `synesthesia-v${version}-${files.length}-${files.join('|').length}`
       const source = `var CACHE=${JSON.stringify(cache)};
 var ASSETS=${JSON.stringify(files)};
 self.addEventListener('install', function (event) {
